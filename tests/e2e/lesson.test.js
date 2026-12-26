@@ -177,4 +177,40 @@ for (const [width, height] of [[1180, 820], [820, 1180]]) {
     }
   });
 }
+test('repeating the sentence in Watch waits for it instead of skipping ahead', async () => {
+  const s = await openPage(`${APP}?screen=lesson`, { init: at('2', 'watch') });
+  const { page } = s;
+  try {
+    await page.waitForFunction(() => window.app?.voice);
+    await page.evaluate(() => {
+      // A slow voice whose old sentence ends as soon as a new one begins, like the real one.
+      let end = () => {};
+      app.voice.say = () => { end(); return new Promise(r => { end = r; setTimeout(r, 1500); }); };
+      app.show('lesson', { partId: '2', stage: 'watch' });
+    });
+    await page.locator('[data-move="R"]').waitFor();
+    await page.waitForTimeout(1000);
+    await page.locator(act('speak')).click();
+    await page.waitForTimeout(900);
+    assert.equal(await page.locator('[data-move="R"]').count(), 1);
+    await page.locator('[data-move="R\'"]').waitFor();
+  } finally { await s.close(); }
+});
+test('from his real cube he can go back to Watch and return', async () => {
+  const s = await openPage(`${APP}?screen=lesson`, { init: at('7', 'myCube') });
+  const { page } = s;
+  try {
+    await page.locator('[data-case="line"]').waitFor();
+    await page.locator('.tab[data-stage="watch"]').click();
+    await page.locator('.tab.active[data-stage="watch"]').waitFor();
+    await page.locator('.tab[data-stage="myCube"]').click();
+    await page.locator('[data-case="line"]').waitFor();
+  } finally { await s.close(); }
+});
+test('he cannot jump ahead with the tabs', async () => {
+  const s = await openPage(`${APP}?screen=lesson`, { init: at('7', 'watch') });
+  try {
+    assert.equal(await s.page.locator('.tab[data-stage="myCube"]').isDisabled(), true);
+  } finally { await s.close(); }
+});
 });

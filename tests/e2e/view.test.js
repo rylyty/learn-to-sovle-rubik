@@ -56,3 +56,20 @@ test('tapping a sticker reports it as a tap, not a swipe', async () => {
   await page.locator('[data-pos="0,1,0"]').click();
   assert.deepEqual(await page.evaluate(() => [swipes, taps]), [[], [[[0, 1, 0], [0, 1, 0]]]]);
 });
+test('a sideways swipe turns the whole cube when that is what the arrow asks', async () => {
+  await page.evaluate(() => view.showArrow('y'));
+  await swipe(page, [0, 0, 1], [0, 0, 1], [-90, 0]);
+  await swipe(page, [0, 0, 1], [0, 0, 1], [90, 0]);
+  await page.mouse.move(660, 500); await page.mouse.down(); await page.mouse.move(500, 505); await page.mouse.up();
+  await page.evaluate(() => view.showArrow('z2'));
+  await swipe(page, [0, 0, 1], [0, 0, 1], [90, 0]);
+  assert.deepEqual(await page.evaluate(() => swipes), ['y', "y'", 'y', 'z2']);
+});
+test('the helping hand also appears for whole-cube turns', async () => {
+  for (const move of ['y', "y'", 'z2', 'R']) {
+    await page.evaluate(m => { view.showArrow(m); view.ghostHand(m); }, move);
+    assert.equal(await page.locator('.ghost-hand').count(), 1, move);
+  }
+  await page.evaluate(() => view.ghostHand(null));
+  assert.equal(await page.locator('.ghost-hand').count(), 0);
+});

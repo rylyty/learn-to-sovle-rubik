@@ -38,7 +38,7 @@ export function mount(root, app, params) {
   const cubeBox = h('div', { class: 'cube-box' });
   const choices = h('div', { class: 'choices' });
   const tabs = h('nav', { class: 'tabs' }, ...TABS.filter(([id]) => id !== 'myCube' || part.myCube).map(([id, icon]) =>
-    h('span', { class: 'tab', 'data-stage': id }, h('span', { 'aria-hidden': 'true' }, `${icon} `), LABELS[`stage.${id}`])));
+    h('button', { class: 'tab', 'data-stage': id, onclick: () => perform(() => player.goTo(id)) }, h('span', { 'aria-hidden': 'true' }, `${icon} `), LABELS[`stage.${id}`])));
   const next = button('next', '▶️', 'action.next', onNext, 'primary');
   const skip = onHold(button('skip-try', '⏭️', 'action.next', null, 'quiet'), () => perform(() => player.skipTry()));
   skip.lastChild.remove();
@@ -49,7 +49,7 @@ export function mount(root, app, params) {
         h('h1', {}, custom?.title ?? `${LABELS['lesson.word']} ${lesson.number}: ${LABELS[lesson.titleId]}`),
         custom ? null : h('div', { class: 'stars', 'aria-hidden': 'true' }, ...LESSONS.map(l =>
           h('span', { class: stars.includes(l.number) ? 'got' : '' }, '★')))),
-      h('button', { class: 'button quiet', 'data-action': 'speak', 'aria-label': LABELS['action.again'], onclick: () => speak() }, '🔊')),
+      h('button', { class: 'button quiet', 'data-action': 'speak', 'aria-label': LABELS['action.speak'], onclick: () => speak() }, '🔊')),
     custom?.top ?? tabs, stageBox, caption,
     h('footer', { class: 'bottom' },
       button('again', '◀️', 'action.again', () => perform(() => player.replay())),
@@ -73,6 +73,8 @@ export function mount(root, app, params) {
 
   // --- running the lesson ---
   let events = [], lastSaid = [], locked = false, run = 0, pictures = [];
+  let speaking = Promise.resolve(); // the newest sentence
+  let reached = 0;                  // the furthest stage; he may go back and return, not skip ahead
   const player = createPlayer(part, { stage: part.myCube || stage !== 'myCube' ? stage : 'watch', onEvent: e => events.push(e) });
 
   /** Do something to the lesson, then show and say what came of it. A newer call takes over. */
@@ -82,7 +84,6 @@ export function mount(root, app, params) {
     events = [];
     action();
     const seen = events;
-    let speaking = Promise.resolve();
     for (const event of seen) {
       if (event.type === 'turn') {
         await view.play(event.move, { ms: ms(TURN_MS) });
@@ -99,7 +100,7 @@ export function mount(root, app, params) {
       if (mine !== run) return;
       if (event.type === 'say') {
         lastSaid = event.ids;
-        speaking = speak();
+        speak();
       }
     }
     if (player.state().index === 0 && seen.some(e => e.type === 'turn')) await wait(ms(600)); // let the finished exercise be seen
@@ -108,7 +109,9 @@ export function mount(root, app, params) {
     locked = false;
     const { stage: now, waiting, step } = player.state();
     if (now === 'watch' && !waiting) {
-      await Promise.all([speaking, wait(ms(step.move ? 900 : 1200))]);
+      await wait(ms(step.move ? 900 : 1200));
+      // He may have asked to hear it again meanwhile: wait for the newest one.
+      for (let heard = null; heard !== speaking && mine === run;) { heard = speaking; await heard; }
       if (mine === run) perform(() => player.next());
     }
   }
@@ -117,7 +120,7 @@ export function mount(root, app, params) {
     const whole = sentence(lastSaid);
     const together = whole.split(' ').length <= 15;
     caption.textContent = together ? whole : '';
-    return app.voice.say(lastSaid, id => { if (!together) caption.textContent = SPOKEN[id]; });
+    speaking = app.voice.say(lastSaid, id => { if (!together) caption.textContent = SPOKEN[id]; });
   }
   const sentence = ids => ids.map(id => SPOKEN[id]).join(' ').replace(/([\p{L}]) (hai lần|Một|Hai|Ba|Bốn|Năm)$/u, '$1, $2');
 
@@ -126,7 +129,12 @@ export function mount(root, app, params) {
     if (isCurrent && s.stage !== 'done' && app.progress.current.stage !== s.stage) {
       app.save({ ...app.progress, current: { partId, stage: s.stage } });
     }
-    for (const tab of tabs.children) tab.classList.toggle('active', tab.dataset.stage === s.stage);
+    const place = stageName => TABS.findIndex(([id]) => id === stageName);
+    reached = Math.max(reached, place(s.stage));
+    for (const tab of tabs.children) {
+      tab.classList.toggle('active', tab.dataset.stage === s.stage);
+      tab.disabled = place(tab.dataset.stage) > reached;
+    }
     const picking = s.phase === 'ask' || s.phase === 'confirm';
     cubeBox.hidden = picking;
     choices.hidden = s.choices.length === 0;
@@ -151,7 +159,7 @@ export function mount(root, app, params) {
     const label = { goal: 'case.goal', none: 'case.none', yes: 'repeat.yes', no: 'repeat.no' }[id];
     const box = h('span', { class: 'choice-picture' });
     if (picture) queueMicrotask(() => { if (box.isConnected) pictures.push(showPicture(box, picture, part.hold)); });
-    else box.textContent = { none: '🤔', yes: '🏠', no: '🔁' }[id];
+    else box.textContent = { none: '🤔', yes: '✅', no: '🔁' }[id];
     return h('button', { class: `choice ${id}`, 'data-case': id, onclick: () => perform(() => player.choose(id)) },
       box, label && h('span', { class: 'label' }, LABELS[label]));
   }

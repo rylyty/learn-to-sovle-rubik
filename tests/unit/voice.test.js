@@ -17,7 +17,7 @@ function setup({ recorded = {}, vietnamese = true, broken = false, hangs = false
   };
   const synth = {
     getVoices: () => (vietnamese ? [{ lang: 'en-US' }, { lang: 'vi-VN', name: 'Linh' }] : [{ lang: 'en-US' }]),
-    speak(u) { log.push(`speak:${u.text}`); setTimeout(() => u.onend?.(), 5); },
+    speak(u) { log.push(`speak:${u.text}`); u.onstart?.(); setTimeout(() => u.onend?.(), 5); },
     cancel() { log.push('cancel'); },
   };
   const store = { get: async id => recorded[id] };
@@ -73,4 +73,19 @@ test('tells which sentence is being said', async () => {
   const told = [];
   await voice.say(['right', 'star'], id => told.push(id));
   assert.deepEqual(told, ['right', 'star']);
+});
+test('the first tap speaks and plays silently, and leaving the screen does not cancel it', () => {
+  const { voice, log } = setup();
+  voice.unlock();
+  voice.stop();
+  assert.equal(log.filter(l => l.startsWith('play:data:audio/wav')).length, 1);
+  assert.equal(log.filter(l => l.startsWith('speak:')).length, 1);
+  assert.ok(!log.includes('cancel') && !log.includes('pause'), log.join());
+});
+test('a speech engine that never starts gives way to silence', async () => {
+  const synth = { getVoices: () => [{ lang: 'vi-VN' }], speak() {}, cancel() {} };
+  const voice = createVoice({ store: null, audio: {}, synth, silenceMs: 1, startMs: 10, utterance: text => ({ text }) });
+  const began = Date.now();
+  await voice.say(['star']);
+  assert.ok(Date.now() - began < 500);
 });

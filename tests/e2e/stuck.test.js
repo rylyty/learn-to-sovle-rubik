@@ -15,6 +15,8 @@ describe('stuck', { concurrency: 3 }, () => {
       await s.page.locator('[data-action="stuck"]').click();
       await s.page.locator('[data-stuck="twoLayers"]').waitFor();
       assert.ok((await s.page.evaluate(() => said)).includes('stuck.flip'));
+      await s.page.locator('[data-action="speak"]').click();
+      assert.equal((await s.page.evaluate(() => said)).filter(id => id === 'stuck.flip').length, 2);
       await s.page.locator('[data-stuck="twoLayers"]').click();
       await s.page.locator('.tab.active[data-stage="myCube"]').waitFor();
       assert.match(await s.page.locator('h1').textContent(), /Bài 7/);

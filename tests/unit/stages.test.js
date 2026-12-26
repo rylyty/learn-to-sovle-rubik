@@ -73,3 +73,41 @@ test('everything a case picture points at can be seen from its angle', () => {
     }
   }
 });
+test('on random cubes the picked picture, and the goal picture, look like the cube in his hands', () => {
+  // White and yellow are what he goes by; other colors differ from side to side.
+  const tone = c => (c === 'white' || c === 'yellow' ? c : 'other');
+  const looksLike = (picture, hold, cube, where) => {
+    const shown = applyAlg(holdCube(hold), picture.setup);
+    for (const f of picture.focus) {
+      const [piece, face] = f.split('.');
+      assert.equal(tone(colorAt(cube, piece, face)), tone(colorAt(shown, piece, face)), `${where} ${f}`);
+    }
+  };
+  const rng = seeded(3);
+  for (let n = 0; n < 150; n++) {
+    let c = applyAlg(YELLOW_UP, scramble(25, rng));
+    for (const stage of STAGES) {
+      if (stage.id === 'twist') c = flipForTwist(c);
+      for (;;) {
+        const pick = chooseCase(stage, c);
+        c = applyAlg(c, pick.prep);
+        looksLike((pick.case ?? { picture: stage.goalPicture }).picture, stage.hold, c, `${stage.id}/${pick.case?.id ?? 'goal'}`);
+        if (pick.done) break;
+        c = runCase(c, pick.case);
+      }
+    }
+  }
+});
+test('corners that may be twisted are shown by ticks and crosses, not by color', () => {
+  const s = stageById('yellowCorners');
+  for (const p of [s.goalPicture, ...s.cases.map(k => k.picture)]) {
+    assert.ok(p.focus.every(f => f.split('.')[0].length < 3));
+    assert.equal([...(p.marks ?? []), ...(p.crosses ?? [])].length, 4);
+  }
+  assert.equal(s.goalPicture.marks.length, 4);
+});
+test('white corner pictures show which sides the corner belongs to', () => {
+  for (const k of stageById('corners').cases.filter(x => x.id.startsWith('white'))) {
+    for (const f of ['UFR.U', 'UFR.F', 'UFR.R', 'F.F', 'R.R']) assert.ok(k.picture.focus.includes(f), k.id);
+  }
+});

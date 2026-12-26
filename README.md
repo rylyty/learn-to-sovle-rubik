@@ -21,7 +21,7 @@ GitHub: Settings, Pages, "Deploy from a branch", branch `main`, folder `/ (root)
 1. Open the page in Safari, then Share, "Add to Home Screen" ("Thêm vào Màn hình chính"). Open it from the new icon.
 2. Tap "Bắt đầu", go to "Các bài học", and hold the microphone button for 3 seconds.
 3. Record one sentence. Close the app, open it again, and play it.
-4. Play it once more in silent mode.
+4. Play it once more in silent mode. Then check that a sentence you have not recorded is spoken by the iPad's own Vietnamese voice.
 5. In a lesson, swipe the cube in "Thử". Try both ways of holding the iPad.
 6. Turn on airplane mode, close the app, and open it again.
 7. Save a backup, then restore it.

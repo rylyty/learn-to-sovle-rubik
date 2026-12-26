@@ -24,7 +24,7 @@ test('each solving stage belongs to the planned part', () => {
 test('every sentence id exists', () => {
   for (const p of PARTS) {
     const ids = [p.introId, ...[...p.watch, ...p.tries.flat()].flatMap(s => s.sayIds)];
-    if (p.myCube) ids.push(p.myCube.goalId, ...(p.myCube.prepId ? [p.myCube.prepId] : []));
+    if (p.myCube) ids.push(p.myCube.goalId, ...(p.myCube.prepIds ?? []), ...(p.myCube.firstIds ?? []));
     for (const id of ids) assert.ok(SPOKEN[id], `${p.id}: ${id}`);
   }
 });
@@ -60,4 +60,23 @@ test('short goals of 3a and 5a are reachable from random cubes', () => {
     const { goal, goalPicture } = partById(id).myCube;
     assert.ok(goal(applyAlg(YELLOW_UP, goalPicture.setup)), id);
   }
+});
+test('turning the whole cube to find the next piece is shown and practiced in lessons 4 and 5', () => {
+  for (const id of ['4', '5a']) {
+    const p = partById(id);
+    assert.ok(p.watch.some(s => s.move === 'y'), `${id} watch`);
+    assert.ok(p.tries.flat().some(s => s.move === 'y'), `${id} try`);
+  }
+});
+test('stages that need it tell him to turn the whole cube', () => {
+  for (const id of ['4', '5b', '6b', '8a', '8b']) {
+    const { prepIds, firstIds } = partById(id).myCube;
+    assert.ok([...prepIds, ...firstIds].includes('prep.turnWhole'), id);
+  }
+});
+test('pieces in the wrong place are practiced and mentioned', () => {
+  const has = (id, stageId, caseId) => partById(id).tries.some(t => t[0].start === stageById(stageId).cases.find(k => k.id === caseId).picture.setup);
+  assert.ok(has('5b', 'corners', 'trappedF'));
+  assert.ok(has('6b', 'middle', 'trapped'));
+  for (const id of ['5b', '6b']) assert.ok(partById(id).myCube.prepIds.includes('prep.trapped'));
 });

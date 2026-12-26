@@ -23,13 +23,16 @@ export function mount(root, app, { partId, flip = lessonOf(partId).number === 9,
   });
   const screen = h('main', { class: 'screen lesson stuck' },
     h('header', { class: 'top' }, button('home', '🏠', 'action.home', () => app.show('home'), 'quiet'),
-      h('h1', {}, LABELS['action.stuck']), h('span', { class: 'spacer' })),
+      h('h1', {}, LABELS['action.stuck']), button('speak', '🔊', 'action.speak', speak, 'quiet')),
     caption,
     h('div', { class: 'stage-box' }, h('div', { class: 'choices' }, ...cards.map(c => c.node))));
   root.append(screen);
   for (const { box, picture } of cards) if (picture) views.push(showPicture(box, picture));
-  app.voice.say(['stuck.start', flip && 'stuck.flip', 'myCube.ask'].filter(Boolean),
-    id => { caption.textContent = SPOKEN[id]; });
+  function speak() {
+    app.voice.say(['stuck.start', flip && 'stuck.flip', 'myCube.ask'].filter(Boolean),
+      id => { caption.textContent = SPOKEN[id]; });
+  }
+  speak();
 
   function pick(id) {
     if (onPick) { onPick(id); return; }

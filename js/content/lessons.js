@@ -32,9 +32,20 @@ const nameSide = f => find(f, `name.${SIDE_IDS[f]}`);
 const findSide = f => find(f, 'find.touch', `name.${SIDE_IDS[f]}`);
 const bothWays = m => exercise('', `${m} ${inverse(m)}`);
 
+// How to hold the cube before picking a picture: prepIds every time, firstIds only when he arrives.
+const PREPARE = {
+  flower: { prepIds: ['prep.flower'], firstIds: [] },
+  cross: { prepIds: ['prep.cross', 'prep.turnWhole'], firstIds: [] },
+  corners: { prepIds: ['prep.corners', 'prep.trapped'], firstIds: ['prep.cornerHome', 'prep.turnWhole'] },
+  middle: { prepIds: ['prep.middle', 'prep.trapped'], firstIds: ['prep.turnWhole'] },
+  yellowCross: { prepIds: ['prep.yellowCross'], firstIds: [] },
+  yellowEdges: { prepIds: ['prep.yellowEdges', 'prep.turnWhole'], firstIds: ['prep.marks'] },
+  yellowCorners: { prepIds: ['prep.yellowCorners'], firstIds: ['prep.cornerHome', 'prep.marks', 'prep.turnWhole'] },
+  twist: { prepIds: ['prep.twist', 'prep.twistNext'], firstIds: [] },
+};
 export const onRealCube = (stageId, more = {}) => {
   const stage = stageById(stageId);
-  return { stageId, goalId: `goal.${stageId}`, prepId: `prep.${stageId}`, goal: stage.goal, goalPicture: stage.goalPicture, ...more };
+  return { stageId, goalId: `goal.${stageId}`, ...PREPARE[stageId], goal: stage.goal, goalPicture: stage.goalPicture, ...more };
 };
 const CROSS = ['DF', 'DR', 'DB', 'DL'].flatMap(p => [`${p}.${p[0]}`, `${p}.${p[1]}`]);
 const petals = c => ['UF', 'UR', 'UB', 'UL'].filter(p => isPetal(c, p)).length;
@@ -42,6 +53,9 @@ const homeCorners = c => ['DFR', 'DBR', 'DBL', 'DFL'].filter(p => isRight(c, p))
 
 // Two twisted corners: one needs the double magic move once, the other twice.
 const TWO_CORNERS = `${TWIST} D ${TWIST} ${TWIST} D'`;
+
+// A white corner that first has to be brought above its home.
+const FIND_CORNER = `${inverse(MAGIC)} U' y'`;
 
 export const LESSONS = [
   { number: 1, titleId: 'lesson.1', parts: [{
@@ -71,20 +85,20 @@ export const LESSONS = [
   ] },
   { number: 4, titleId: 'lesson.4', parts: [{
     id: '4', hold: 'yellowUp', stageId: 'cross', introId: 'intro.4',
-    watch: exercise("F2 U'", 'U F2'),
-    tries: [picture('cross', 'match'), exercise("F2 U'", 'U F2')],
+    watch: [...exercise("F2 U'", 'U F2'), ...exercise('R2', 'y F2')],
+    tries: [picture('cross', 'match'), exercise("F2 U'", 'U F2'), exercise('R2', 'y F2')],
     myCube: onRealCube('cross'),
   }] },
   { number: 5, titleId: 'lesson.5', parts: [
     { id: '5a', hold: 'yellowUp', stageId: 'corners', introId: 'intro.5a',
-      watch: picture('corners', 'whiteR'),
-      tries: [picture('corners', 'whiteR'), picture('corners', 'whiteR')],
+      watch: [...picture('corners', 'whiteR'), ...exercise(FIND_CORNER, `y U ${MAGIC}`)],
+      tries: [picture('corners', 'whiteR'), exercise(FIND_CORNER, `y U ${MAGIC}`)],
       myCube: onRealCube('corners', { goalId: 'goal.5a',
         goal: c => stageById('cross').goal(c) && homeCorners(c) >= 1,
         goalPicture: { setup: '', focus: ['F.F', 'R.R', 'D.D', ...CROSS, 'DFR.D', 'DFR.F', 'DFR.R'], aim: 'D' } }) },
     { id: '5b', hold: 'yellowUp', stageId: 'corners', introId: 'intro.5b',
       watch: picture('corners', 'whiteU', 3),
-      tries: [picture('corners', 'trapped'), picture('corners', 'whiteU', 3)],
+      tries: [picture('corners', 'trappedF'), picture('corners', 'whiteU', 3)],
       myCube: onRealCube('corners') },
   ] },
   { number: 6, titleId: 'lesson.6', parts: [
@@ -92,7 +106,7 @@ export const LESSONS = [
       watch: picture('middle', 'goRight'), tries: [picture('middle', 'goRight'), picture('middle', 'goRight')],
       myCube: null }, // on a real cube, practicing without a matching edge would break his white layer
     { id: '6b', hold: 'yellowUp', stageId: 'middle', introId: 'intro.6b',
-      watch: picture('middle', 'goLeft'), tries: [picture('middle', 'goLeft'), picture('middle', 'goLeft')],
+      watch: picture('middle', 'goLeft'), tries: [picture('middle', 'goLeft'), picture('middle', 'trapped'), picture('middle', 'goLeft')],
       myCube: onRealCube('middle') },
   ] },
   { number: 7, titleId: 'lesson.7', parts: [{

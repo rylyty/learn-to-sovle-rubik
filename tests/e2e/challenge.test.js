@@ -46,6 +46,11 @@ describe('challenge', { concurrency: 3 }, () => {
         await page.locator(`.progress-dots .now:nth-child(${i + 1})`).waitFor();
         assert.equal(await page.locator('[data-move], [data-case]').count(), 0);
         assert.equal(await page.locator('.goal-picture .cube-view').count(), 1);
+        if (i === 0) {
+          await page.locator(act('speak')).click();
+          assert.equal((await page.evaluate(() => said)).filter(id => id === 'goal.flower').length, 2);
+          await page.evaluate(() => said.pop());
+        }
         await page.locator(act('done')).click();
       }
       await page.locator('.celebrate').waitFor();

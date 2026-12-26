@@ -34,6 +34,7 @@ const twoLayers = cube => whiteLayer(cube) && allRight(cube, MIDDLE_EDGES);
 const names = (pieces, faces) => pieces.flatMap(p => [...(faces ?? p)].filter(f => p.includes(f)).map(f => `${p}.${f}`));
 const CENTERS = Object.keys(FACES).map(f => `${f}.${f}`);
 const BOTTOM = names([...BOTTOM_EDGES, ...BOTTOM_CORNERS]);
+const CORNER_TOPS = names(TOP_CORNERS, 'U');
 const TOP_CROSS = ['U.U', ...names(TOP_EDGES, 'U')];
 const SEEN_EDGES = ['U.U', 'F.F', 'R.R', 'UF.F', 'UF.U', 'UR.R', 'UR.U', 'UB.U', 'UL.U'];
 export const FLOWER = 'F2 R2 B2 L2';
@@ -43,11 +44,28 @@ const whiteCorner = (face, repeats) => ({
   match: c => belongsAt(c, 'UFR', 'DFR') && colorAt(c, 'UFR', face) === 'white',
   moves: MAGIC,
   repeat: 'untilHome',
-  picture: { setup: Array(repeats).fill(inverse(MAGIC)).join(' '), focus: [`UFR.${face}`] },
+  picture: { setup: Array(repeats).fill(inverse(MAGIC)).join(' '), focus: ['UFR.U', 'UFR.F', 'UFR.R', 'F.F', 'R.R'] },
+});
+
+/** A white corner sitting in the bottom layer where it does not belong, or twisted. */
+const trappedCorner = (face, setup, aim) => ({
+  id: `trapped${face}`,
+  match: c => colorAt(c, 'DFR', face) === 'white' && !isRight(c, 'DFR'),
+  moves: MAGIC,
+  picture: { setup, focus: ['F.F', 'R.R', 'DFR.F', 'DFR.R', ...(aim ? ['DFR.D'] : [])], aim },
+});
+/** A last corner whose yellow is not at the bottom yet. */
+const twistedCorner = (face, setup) => ({
+  id: `yellow${face}`,
+  match: c => colorAt(c, 'DFR', face) === 'yellow',
+  moves: TWIST,
+  repeat: 'untilDown',
+  picture: { setup, focus: ['D.D', 'DFR.F', 'DFR.R', 'DFR.D'], aim: 'D' },
 });
 
 // A picture: setup is applied to a finished cube in the stage's hold; stickers outside focus are grey;
-// aim turns the picture so the left (L) or bottom (D) can be seen; marks get a tick.
+// aim turns the picture so the left (L) or bottom (D) can be seen; marks get a tick
+// and crosses a cross.
 export const STAGES = [
   {
     id: 'flower', hold: 'yellowUp', prepare: ['U', 'y'],
@@ -81,8 +99,8 @@ export const STAGES = [
     goalPicture: { setup: '', focus: [...CENTERS, ...BOTTOM], aim: 'D' },
     cases: [
       whiteCorner('R', 1), whiteCorner('U', 3), whiteCorner('F', 5),
-      { id: 'trapped', match: c => has(c, 'DFR', 'white') && !isRight(c, 'DFR'), moves: MAGIC,
-        picture: { setup: TWIST, focus: ['DFR.F', 'DFR.R', 'F.F', 'R.R'] } },
+      trappedCorner('F', TWIST), trappedCorner('R', `${TWIST} ${TWIST}`),
+      trappedCorner('D', "R U R' U' U' y U R U' R' U", 'D'),
     ],
   },
   {
@@ -119,22 +137,24 @@ export const STAGES = [
     goalPicture: { setup: '', focus: [...CENTERS, ...names(TOP_EDGES)] },
     cases: [
       { id: 'adjacent', match: only(isRight, ['UR', 'UB']), moves: YELLOW_EDGES,
-        picture: { setup: `${YELLOW_EDGES} U`, focus: SEEN_EDGES, marks: ['UR.U', 'UB.U'] } },
+        picture: { setup: `${YELLOW_EDGES} U`, focus: SEEN_EDGES, marks: ['UR.U', 'UB.U'], crosses: ['UF.U', 'UL.U'] } },
       { id: 'opposite', match: only(isRight, ['UF', 'UB']), moves: YELLOW_EDGES,
-        picture: { setup: `${YELLOW_EDGES} U' ${YELLOW_EDGES} y`, focus: SEEN_EDGES, marks: ['UF.U', 'UB.U'] } },
+        picture: { setup: `${YELLOW_EDGES} U' ${YELLOW_EDGES} y`, focus: SEEN_EDGES, marks: ['UF.U', 'UB.U'], crosses: ['UR.U', 'UL.U'] } },
     ],
   },
   {
     id: 'yellowCorners', hold: 'yellowUp', prepare: ['y'],
     goal: c => TOP_CORNERS.every(p => isHome(c, p)),
-    goalPicture: { setup: '', focus: [...CENTERS, ...names([...TOP_EDGES, ...TOP_CORNERS])] },
+    // Corners may be home and still twisted, so their colors are not shown: ticks and crosses are.
+    goalPicture: { setup: '', focus: [...CENTERS, ...names(TOP_EDGES)], marks: CORNER_TOPS },
     cases: [
       { id: 'one', moves: YELLOW_CORNERS,
         match: c => TOP_CORNERS.every(p => isHome(c, p) === (p === 'UFR')),
-        picture: { setup: YELLOW_CORNERS, focus: ['U.U', 'F.F', 'R.R', ...names(['UFR'])], marks: ['UFR.U'] } },
+        picture: { setup: YELLOW_CORNERS, focus: SEEN_EDGES,
+          marks: ['UFR.U'], crosses: CORNER_TOPS.filter(n => n !== 'UFR.U') } },
       { id: 'noCorner', moves: YELLOW_CORNERS,
         match: c => TOP_CORNERS.every(p => !isHome(c, p)),
-        picture: { setup: `${YELLOW_CORNERS} y ${YELLOW_CORNERS}`, focus: ['U.U', 'F.F', 'R.R', ...names(TOP_CORNERS, 'UFR')] } },
+        picture: { setup: `${YELLOW_CORNERS} y ${YELLOW_CORNERS}`, focus: SEEN_EDGES, crosses: CORNER_TOPS } },
     ],
   },
   {
@@ -142,8 +162,7 @@ export const STAGES = [
     goal: c => [...TOP_EDGES, ...BOTTOM_EDGES, ...MIDDLE_EDGES, ...TOP_CORNERS, ...BOTTOM_CORNERS].every(p => isRight(c, p)),
     goalPicture: { setup: '', focus: [...CENTERS, ...names([...TOP_EDGES, ...BOTTOM_EDGES, ...MIDDLE_EDGES, ...TOP_CORNERS, ...BOTTOM_CORNERS])] },
     cases: [
-      { id: 'notYet', match: c => colorAt(c, 'DFR', 'D') !== 'yellow', moves: TWIST,
-        picture: { setup: inverse(TWIST), focus: ['D.D', 'DFR.F', 'DFR.R', 'DFR.D'], aim: 'D' } },
+      twistedCorner('R', inverse(TWIST)), twistedCorner('F', inverse(`${TWIST} ${TWIST}`)),
     ],
   },
 ];

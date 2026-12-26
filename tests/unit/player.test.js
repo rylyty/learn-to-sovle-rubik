@@ -146,3 +146,38 @@ test('every picture of every lesson can be chosen and leads to its moves', () =>
     }
   }
 });
+test('replay while copying repeats only the step he is on', () => {
+  const events = [];
+  const p = createPlayer(partById('8b'), { stage: 'myCube', onEvent: e => events.push(e) });
+  p.choose('one'); p.next(); p.next(); p.next();
+  const { index, arrow } = p.state();
+  events.length = 0;
+  p.replay();
+  assert.equal(p.state().index, index);
+  assert.equal(p.state().arrow, arrow);
+  assert.deepEqual(events, [{ type: 'say', ids: moveSentenceIds(arrow) }]);
+});
+test('last corners ask whether yellow is down, at most twice', () => {
+  const events = [];
+  const p = createPlayer(partById('9b'), { stage: 'myCube', onEvent: e => events.push(e) });
+  p.choose('yellowF');
+  for (let i = 0; i < 8; i++) p.next();
+  assert.equal(p.state().phase, 'repeat');
+  assert.ok(events.at(-1).ids.includes('repeat.twist'));
+  p.choose('no');
+  for (let i = 0; i < 8; i++) p.next();
+  p.choose('yes');
+  assert.equal(p.state().phase, 'ask');
+  p.choose('yellowF');
+  for (let r = 0; r < 2; r++) { for (let i = 0; i < 8; i++) p.next(); p.choose('no'); }
+  assert.equal(events.at(-1).type, 'stuck');
+});
+test('he can go back to watch or practice again', () => {
+  const p = createPlayer(partById('4'), { stage: 'myCube' });
+  p.goTo('watch');
+  assert.equal(p.state().stage, 'watch');
+  p.goTo('try');
+  assert.equal(p.state().stage, 'try');
+  p.goTo('myCube');
+  assert.equal(p.state().phase, 'ask');
+});

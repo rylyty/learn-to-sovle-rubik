@@ -5,7 +5,7 @@ import { SPOKEN } from '../content/text.vi.js';
 const SILENCE = `data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACA${'gICA'.repeat(266)}gA==`;
 
 export function createVoice({
-  store, audio, synth, silenceMs = 1500,
+  store, audio, synth, silenceMs = 1500, startMs = 2000,
   urlFor = blob => URL.createObjectURL(blob),
   utterance = text => new SpeechSynthesisUtterance(text),
 }) {
@@ -29,13 +29,15 @@ export function createVoice({
   function speak(text) {
     const voice = synth?.getVoices().find(v => v.lang.replace('_', '-').toLowerCase().startsWith('vi'));
     if (!voice) return Promise.resolve(false);
-    let timer;
+    let timer, waiting;
+    // Forget a sentence that never started, so it does not speak up later.
     return until((done, fail) => {
       const u = utterance(text);
-      Object.assign(u, { voice, lang: voice.lang, rate: 0.9, onend: done, onerror: fail });
+      Object.assign(u, { voice, lang: voice.lang, rate: 0.9, onend: done, onerror: fail, onstart: () => clearTimeout(waiting) });
       synth.speak(u);
+      waiting = setTimeout(() => { synth.cancel(); fail(); }, startMs);
       timer = setTimeout(done, 3000 + text.length * 150); // some engines never report the end
-    }).finally(() => clearTimeout(timer));
+    }).finally(() => { clearTimeout(timer); clearTimeout(waiting); });
   }
   async function sayOne(id, mine) {
     const text = SPOKEN[id];
@@ -50,18 +52,21 @@ export function createVoice({
   }
   function stop() {
     turn++;
+    if (!interrupt) return; // nothing of ours is playing; leave the silent unlocking alone
     audio?.pause?.();
     synth?.cancel();
-    interrupt?.();
+    interrupt();
     interrupt = null;
   }
   return {
     stop,
-    /** Must be called from a tap. */
+    /** Must be called from a tap: an iPad allows later sounds and speech only after this. */
     unlock() {
       audio.src = SILENCE;
       audio.play().catch(() => {});
-      synth?.getVoices();
+      if (!synth) return;
+      synth.getVoices();
+      synth.speak(Object.assign(utterance(' '), { volume: 0 }));
     },
     async say(ids, onSentence) {
       stop();

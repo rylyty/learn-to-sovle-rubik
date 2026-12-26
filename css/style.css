@@ -22,7 +22,9 @@ body { margin: 0; color: var(--ink); background: var(--sky); font-family: ui-rou
 }
 .sticker::before { content: ''; grid-area: 1 / 1; width: 90%; height: 90%; border-radius: 16%; background: var(--c); }
 .sticker span { grid-area: 1 / 1; }
-.sticker .mark { font-size: calc(var(--s) * .85); line-height: 1; color: #0b6b34; }
+/* Badges: the piece is home, or not yet. */
+.sticker .mark, .sticker .cross { width: 76%; height: 76%; border-radius: 50%; display: grid; place-items: center; font-size: calc(var(--s) * .62); line-height: 1; color: #fff; background: #0f8a43; border: calc(var(--s) * .05) solid #fff; }
+.sticker .cross { background: #c8203a; }
 .sticker[data-color=white] { --c: var(--white); }
 .sticker[data-color=yellow] { --c: var(--yellow); }
 .sticker[data-color=green] { --c: var(--green); color: #fff; }
@@ -102,7 +104,7 @@ h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
 .stars { font-size: 1.7rem; letter-spacing: .12em; color: #b9c8d8; line-height: 1.1; }
 .stars .got { color: #f5b400; }
 .tabs { display: flex; justify-content: center; gap: 10px; }
-.tab { padding: 8px 20px; border-radius: 99px; background: rgba(255, 255, 255, .55); font-weight: 700; font-size: 1.15rem; opacity: .65; }
+.tab { border: 0; min-width: 60px; min-height: 60px; padding: 8px 22px; border-radius: 99px; background: rgba(255, 255, 255, .55); font-weight: 700; font-size: 1.15rem; opacity: .65; }
 .tab.active { background: var(--leaf); color: #fff; opacity: 1; }
 .stage-box { min-height: 0; display: flex; gap: 14px; }
 .cube-box { flex: 1; min-width: 0; min-height: 0; }

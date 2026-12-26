@@ -23,8 +23,9 @@ export function mount(root, app) {
     root.replaceChildren();
     leave = build() ?? null;
   }
-  const header = title => h('header', { class: 'top' },
-    button('home', '🏠', 'action.home', () => app.show('home'), 'quiet'), h('h1', {}, title), h('span', { class: 'spacer' }));
+  const header = (title, sentence) => h('header', { class: 'top' },
+    button('home', '🏠', 'action.home', () => app.show('home'), 'quiet'), h('h1', {}, title),
+    sentence ? button('speak', '🔊', 'action.speak', () => app.voice.say([sentence]), 'quiet') : h('span', { class: 'spacer' }));
   const dots = () => h('div', { class: 'progress-dots', 'aria-hidden': 'true' },
     ...STAGES.map((_, i) => h('span', { class: i === at ? 'now' : i < at ? 'past' : '' })));
 
@@ -52,10 +53,10 @@ export function mount(root, app) {
   function guided() {
     return lesson.mount(root, app, { custom: { part: STAGE_PARTS[at], title: levelTitle(1), top: dots(), onFinished: nextStage, onStuck: () => open(help) } });
   }
-  function goalScreen(title, picture, hold, top, onDone) {
+  function goalScreen({ title, picture, hold, top, onDone, sentence }) {
     const box = h('div', { class: 'goal-picture' });
     const caption = h('p', { class: 'caption' });
-    root.append(h('main', { class: 'screen lesson' }, header(title), top, h('div', { class: 'stage-box' }, box), caption,
+    root.append(h('main', { class: 'screen lesson' }, header(title, sentence), top, h('div', { class: 'stage-box' }, box), caption,
       h('footer', { class: 'bottom' }, button('stuck', '🆘', 'action.stuck', () => open(help), 'help'),
         button('done', '✅', 'action.done', onDone, 'primary'))));
     const view = showPicture(box, picture, hold);
@@ -63,14 +64,14 @@ export function mount(root, app) {
   }
   function hinted() {
     const { id, hold, goalPicture } = STAGES[at];
-    const screen = goalScreen(levelTitle(2), goalPicture, hold, dots(), nextStage);
+    const screen = goalScreen({ title: levelTitle(2), picture: goalPicture, hold, top: dots(), onDone: nextStage, sentence: `goal.${id}` });
     screen.caption.textContent = SPOKEN[`goal.${id}`];
     app.voice.say([`goal.${id}`]);
     return screen.leave;
   }
   function alone() {
     const { goalPicture, hold } = stageById('twist');
-    const screen = goalScreen(levelTitle(3), goalPicture, hold, h('span'), () => open(finish));
+    const screen = goalScreen({ title: levelTitle(3), picture: goalPicture, hold, top: h('span'), onDone: () => open(finish) });
     screen.caption.hidden = true;
     return screen.leave;
   }

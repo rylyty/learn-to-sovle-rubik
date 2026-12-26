@@ -4,7 +4,8 @@ import { stageById, teachingCube } from '../cube/stages.js';
 import { movesToSteps } from '../content/lessons.js';
 
 const MISSES_BEFORE_HELP = 2;
-const MAX_REPEATS = 5;
+// Some pictures are done again until something is true; he is asked after each round.
+const REPEATS = { untilHome: { askId: 'repeat.ask', max: 5, counted: true }, untilDown: { askId: 'repeat.twist', max: 2 } };
 const isWhole = move => 'xyz'.includes(move[0]);
 
 export function createPlayer(part, { stage = 'watch', onEvent = () => {} } = {}) {
@@ -52,15 +53,16 @@ export function createPlayer(part, { stage = 'watch', onEvent = () => {} } = {})
     if (!part.myCube) { finish(); return; }
     ask(['myCube.now', part.myCube.goalId]);
   }
-  function ask(before = []) {
-    const { goalPicture, prepId } = part.myCube;
+  function ask(before = null) {
+    const { goalPicture, prepIds = [], firstIds = [] } = part.myCube;
     now = { stage: 'myCube', phase: stageInfo ? 'ask' : 'confirm', cube: applyAlg(home, goalPicture.setup) };
-    say(...before, prepId, stageInfo && 'myCube.ask');
+    const [main, ...others] = prepIds;
+    say(...(before ?? []), main, ...(before ? firstIds : []), ...others, stageInfo && 'myCube.ask');
   }
   function copy(kase, repeats) {
     now = { stage: 'myCube', phase: 'copy', kase, repeats, cube: repeats > 1 ? now.cube : home };
     begin(movesToSteps(kase.moves, repeats > 1 ? undefined : kase.picture.setup));
-    say(repeats > 1 ? `count.${repeats}` : 'myCube.copy', ...step().sayIds);
+    say(repeats === 1 ? 'myCube.copy' : REPEATS[kase.repeat].counted && `count.${repeats}`, ...step().sayIds);
   }
   function finish() {
     now = { stage: 'done', cube: now.cube };
@@ -106,7 +108,7 @@ export function createPlayer(part, { stage = 'watch', onEvent = () => {} } = {})
         turn(step().move);
         advance();
         if (step()) { sayStep(); return; }
-        if (now.kase.repeat === 'untilHome') { now.phase = 'repeat'; now.steps = null; say('repeat.ask'); }
+        if (now.kase.repeat) { now.phase = 'repeat'; now.steps = null; say(REPEATS[now.kase.repeat].askId); }
         else ask();
       }
     },
@@ -130,16 +132,15 @@ export function createPlayer(part, { stage = 'watch', onEvent = () => {} } = {})
     replay() {
       if (now.stage === 'watch') startWatch();
       else if (now.stage === 'try') { begin(part.tries[now.tryIndex]); sayStep(); }
-      else if (now.phase === 'copy' && now.repeats === 1) copy(now.kase, 1);
-      else if (now.phase === 'copy') sayStep();
-      else if (now.phase === 'repeat') say('repeat.ask');
+      else if (now.phase === 'copy') sayStep(); // his real cube is already partway, so never start over
+      else if (now.phase === 'repeat') say(REPEATS[now.kase.repeat].askId);
       else if (now.stage === 'myCube') ask([part.myCube.goalId]);
     },
     skipTry() { if (now.stage === 'try') startMyCube(); },
     choose(id) {
       if (now.phase === 'repeat') {
         if (id === 'yes') ask();
-        else if (now.repeats >= MAX_REPEATS) emit({ type: 'stuck' });
+        else if (now.repeats >= REPEATS[now.kase.repeat].max) emit({ type: 'stuck' });
         else copy(now.kase, now.repeats + 1);
         return;
       }
@@ -149,7 +150,8 @@ export function createPlayer(part, { stage = 'watch', onEvent = () => {} } = {})
       else copy(stageInfo.cases.find(k => k.id === id), 1);
     },
     /** Begin the chosen stage and say its first sentences. */
-    start() { ({ watch: startWatch, try: startTry, myCube: startMyCube })[stage](); },
+    start() { player.goTo(stage); },
+    goTo(name) { ({ watch: startWatch, try: startTry, myCube: startMyCube })[name](); },
   };
   player.start();
   quiet = false;

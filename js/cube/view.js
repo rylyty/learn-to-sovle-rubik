@@ -39,6 +39,8 @@ const GHOST_PATHS = {
   U: [[85, 17], [15, 17]], "U'": [[15, 17], [85, 17]], D: [[15, 83], [85, 83]], "D'": [[85, 83], [15, 83]],
   F: [[15, 17], [85, 17]], "F'": [[85, 17], [15, 17]],
 };
+// Whole-cube turns: the hand moves across the picture, in percent of the whole view.
+const WHOLE_GHOSTS = { y: [[72, 58], [28, 58]], "y'": [[28, 58], [72, 58]], z2: [[28, 30], [72, 30]] };
 const plain = move => move.replace('2', '');
 
 /**
@@ -50,7 +52,7 @@ export function createView(container, { interactive = false, still = false, onSw
   const scene = el('scene', root);
   const front = el('front-layer', scene);
   const overlay = el('whole-layer', root);
-  let cube = solved(), focus = null, marks = [], labels = {}, lit = null;
+  let cube = solved(), focus = null, marks = [], crosses = [], labels = {}, lit = null;
   let angle = { ...REST }, resting = { ...REST };
   let running = null; // the turn being shown
 
@@ -89,8 +91,9 @@ export function createView(container, { interactive = false, still = false, onSw
       node.classList.toggle('dim', Boolean(dim));
       node.classList.toggle('lit', lit !== null && movesPosition({ face: lit }, pos));
       const label = document.createElement('span');
-      label.textContent = marks.some(named) ? '✓' : piece.length === 1 ? labels[face] ?? '' : '';
+      label.textContent = marks.some(named) ? '✓' : crosses.some(named) ? '✗' : piece.length === 1 ? labels[face] ?? '' : '';
       label.classList.toggle('mark', label.textContent === '✓');
+      label.classList.toggle('cross', label.textContent === '✗');
       node.replaceChildren(label);
     });
   }
@@ -148,6 +151,7 @@ export function createView(container, { interactive = false, still = false, onSw
   function showArrow(move) {
     front.replaceChildren();
     overlay.replaceChildren();
+    wholeWanted = move in WHOLE_ARROWS ? move : null;
     if (!move) { aim(); return; }
     const twice = move.endsWith('2');
     const whole = WHOLE_ARROWS[move];
@@ -167,10 +171,11 @@ export function createView(container, { interactive = false, still = false, onSw
   }
 
   function ghostHand(move) {
-    front.querySelector('.ghost-hand')?.remove();
-    const path = move && GHOST_PATHS[plain(move)];
-    if (!path) return;
-    const hand = el('ghost-hand', front);
+    root.querySelector('.ghost-hand')?.remove();
+    if (!move) return;
+    const whole = WHOLE_GHOSTS[move];
+    const path = whole ?? GHOST_PATHS[plain(move)];
+    const hand = el('ghost-hand', whole ? overlay : front);
     hand.textContent = '👆';
     hand.animate(path.map(([left, top]) => ({ left: `${left}%`, top: `${top}%` })),
       { duration: 1400, iterations: Infinity, easing: 'ease-in-out' });
@@ -183,7 +188,7 @@ export function createView(container, { interactive = false, still = false, onSw
   }
 
   // --- fingers ---
-  let touch = null;
+  let touch = null, wholeWanted = null; // the whole-cube turn the arrow asks for
   function down(event) {
     if (touch || running || event.target.closest('.whole-arrow')) return;
     const sticker = event.target.closest('.sticker');
@@ -192,6 +197,12 @@ export function createView(container, { interactive = false, still = false, onSw
   function moveFinger(event) {
     if (!touch || event.pointerId !== touch.id) return;
     const delta = [event.clientX - touch.x, event.clientY - touch.y];
+    if (wholeWanted && Math.abs(delta[0]) > Math.abs(delta[1])) {
+      if (touch.done || Math.abs(delta[0]) < SWIPE_PX) return;
+      touch.done = true;
+      if (!running) onSwipe?.(wholeWanted === 'z2' ? 'z2' : delta[0] < 0 ? 'y' : "y'");
+      return;
+    }
     if (!touch.slot) {
       look({
         turn: resting.turn + Math.max(-60, Math.min(60, delta[0] / 4)),
@@ -221,7 +232,7 @@ export function createView(container, { interactive = false, still = false, onSw
   }
 
   return {
-    setCube(next, options = {}) { cancelTurn(); cube = next; focus = options.focus ?? null; marks = options.marks ?? []; paint(); },
+    setCube(next, options = {}) { cancelTurn(); cube = next; focus = options.focus ?? null; marks = options.marks ?? []; crosses = options.crosses ?? []; paint(); },
     setLabels(next) { labels = next; paint(); },
     highlight(face) { lit = face; paint(); },
     isBusy: () => running !== null,

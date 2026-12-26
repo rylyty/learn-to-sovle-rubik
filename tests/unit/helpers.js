@@ -13,11 +13,16 @@ export function seeded(seed) {
 }
 export const holdCube = hold => (hold === 'whiteUp' ? solved() : YELLOW_UP);
 
+const REPEAT_DONE = {
+  untilHome: { done: c => isRight(c, 'DFR'), max: 5 },
+  untilDown: { done: c => colorAt(c, 'DFR', 'D') === 'yellow', max: 2 },
+};
 export function runCase(cube, kase) {
   let c = applyAlg(cube, kase.moves);
-  if (kase.repeat === 'untilHome') {
-    for (let n = 1; !isRight(c, 'DFR'); n++) {
-      if (n >= 5) throw new Error('corner never got home');
+  if (kase.repeat) {
+    const { done, max } = REPEAT_DONE[kase.repeat];
+    for (let n = 1; !done(c); n++) {
+      if (n >= max) throw new Error(`${kase.id} never finished`);
       c = applyAlg(c, kase.moves);
     }
   }
