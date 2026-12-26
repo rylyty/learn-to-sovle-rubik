@@ -1,0 +1,10 @@
+{
+  "name": "learn-to-solve-rubik",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:unit": "node --test \"tests/unit/*.test.js\"",
+    "test:e2e": "node --test \"tests/e2e/*.test.js\"",
+    "sentences": "node scripts/list-sentences.js"
+  }
+}
