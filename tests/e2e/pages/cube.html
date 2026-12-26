@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="vi"><meta charset="utf-8"><title>Cube</title>
+<link rel="stylesheet" href="../../../css/style.css">
+<div id="box" style="width:700px;height:600px"></div>
+<script type="module">
+import { createView } from '../../../js/cube/view.js';
+import * as cube from '../../../js/cube/cube.js';
+window.cube = cube; window.swipes = []; window.taps = [];
+window.view = createView(document.getElementById('box'), { interactive: true, onSwipe: m => window.swipes.push(m), onTap: (...t) => window.taps.push(t) });
+window.view.setCube(cube.YELLOW_UP);
+window.shown = () => cube.stickers(cube.YELLOW_UP).map(s =>
+  document.querySelector(`[data-pos="${s.pos}"][data-normal="${s.normal}"]`).dataset.color);
+</script></html>
