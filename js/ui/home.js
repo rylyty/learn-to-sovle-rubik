@@ -2,7 +2,7 @@
 import { LABELS } from '../content/text.vi.js';
 import { LESSONS, lessonOf } from '../content/lessons.js';
 import { isLessonOpen, lessonStars } from '../lesson/progress.js';
-import { h } from './dom.js';
+import { button, h, onHold } from './dom.js';
 import { showPicture } from './picture.js';
 
 export function mount(root, app) {
@@ -24,7 +24,8 @@ export function mount(root, app) {
     h('span', { class: 'badge', 'aria-hidden': 'true' }, starred ? '⭐' : open ? '' : '🔒')) };
   });
   root.append(h('main', { class: 'screen home' },
-    h('header', { class: 'home-top' }, h('h1', {}, LABELS['action.home'])),
+    h('header', { class: 'home-top' }, h('h1', {}, LABELS['action.home']),
+      onHold(button('grownup', '🎙️', 'grownup.open', null, 'quiet'), () => app.show('grownup'))),
     h('div', { class: 'path' }, ...cards.map(c => c.node))));
   for (const { box, last } of cards) {
     const picture = last.myCube.goalPicture;

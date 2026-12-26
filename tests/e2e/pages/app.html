@@ -5,8 +5,9 @@
 <script type="module">
 // The real app with a silent, instant voice and fast turns.
 import { createApp } from '../../../js/ui/app.js';
+import { openStore } from '../../../js/voice/store.js';
 window.said = [];
 const voice = { unlock() {}, stop() {}, say: async (ids, tell) => { window.said.push(...ids); ids.forEach(id => tell?.(id)); } };
-window.app = createApp(document.getElementById('app'), { voice, storage: localStorage, speed: 0.05 });
+window.app = createApp(document.getElementById('app'), { voice, store: await openStore(), storage: localStorage, speed: 0.05 });
 window.app.show(new URLSearchParams(location.search).get('screen') ?? 'start');
 </script></html>
