@@ -12,3 +12,5 @@ const store = Object.fromEntries(['get', 'put', 'all', 'replaceAll'].map(name =>
   [name, async (...values) => (await opening)[name](...values)]));
 const voice = createVoice({ store, audio: new Audio(), synth: window.speechSynthesis });
 createApp(document.getElementById('app'), { voice, store, storage: localStore }).show('start');
+
+navigator.serviceWorker?.register('sw.js').catch(() => { /* the page still works online */ });
