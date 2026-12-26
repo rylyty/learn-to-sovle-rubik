@@ -22,6 +22,7 @@ body { margin: 0; color: var(--ink); background: var(--sky); font-family: ui-rou
 }
 .sticker::before { content: ''; grid-area: 1 / 1; width: 90%; height: 90%; border-radius: 16%; background: var(--c); }
 .sticker span { grid-area: 1 / 1; }
+.sticker .mark { font-size: calc(var(--s) * .85); line-height: 1; color: #0b6b34; }
 .sticker[data-color=white] { --c: var(--white); }
 .sticker[data-color=yellow] { --c: var(--yellow); }
 .sticker[data-color=green] { --c: var(--green); color: #fff; }
@@ -79,19 +80,20 @@ h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
 .start h1 { font-size: 3.4rem; }
 .start-cube { width: min(80vw, 480px); height: min(46vh, 430px); }
 
-.home { display: grid; align-content: start; gap: 14px; }
+.home { display: grid; align-content: start; gap: 12px; }
+
 .home-top { display: flex; align-items: center; justify-content: space-between; min-height: 68px; }
 .home h1 { font-size: 2.4rem; }
 .path { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .lesson-card {
-  position: relative; border: 5px solid transparent; border-radius: 26px; background: var(--paper); padding: 10px; min-height: 212px;
+  position: relative; border: 5px solid transparent; border-radius: 26px; background: var(--paper); padding: 10px; min-height: 186px;
   display: grid; justify-items: center; align-content: center; gap: 4px; font-weight: 700; font-size: 1.35rem; box-shadow: 0 5px 0 #b9cfe2;
 }
 .lesson-card:disabled { opacity: .5; cursor: default; }
 .lesson-card.here { border-color: var(--sun); animation: ready 1.1s ease-in-out infinite alternate; }
 .lesson-card .number { position: absolute; left: 12px; top: 10px; width: 46px; height: 46px; border-radius: 50%; background: var(--berry); color: #fff; display: grid; place-items: center; font-size: 1.5rem; }
 .lesson-card .badge { position: absolute; right: 12px; top: 8px; font-size: 2.1rem; }
-.card-picture { width: 170px; height: 140px; pointer-events: none; }
+.card-picture { width: 150px; height: 118px; pointer-events: none; }
 
 .lesson { height: 100dvh; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto auto; gap: 10px; }
 .top, .bottom { display: flex; align-items: center; justify-content: space-between; gap: 14px; }

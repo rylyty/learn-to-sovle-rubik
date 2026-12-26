@@ -132,7 +132,7 @@ export const STAGES = [
       { id: 'one', moves: YELLOW_CORNERS,
         match: c => TOP_CORNERS.every(p => isHome(c, p) === (p === 'UFR')),
         picture: { setup: YELLOW_CORNERS, focus: ['U.U', 'F.F', 'R.R', ...names(['UFR'])], marks: ['UFR.U'] } },
-      { id: 'none', moves: YELLOW_CORNERS,
+      { id: 'noCorner', moves: YELLOW_CORNERS,
         match: c => TOP_CORNERS.every(p => !isHome(c, p)),
         picture: { setup: `${YELLOW_CORNERS} y ${YELLOW_CORNERS}`, focus: ['U.U', 'F.F', 'R.R', ...names(TOP_CORNERS, 'UFR')] } },
     ],

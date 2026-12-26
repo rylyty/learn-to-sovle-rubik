@@ -90,6 +90,7 @@ export function createView(container, { interactive = false, still = false, onSw
       node.classList.toggle('lit', lit !== null && movesPosition({ face: lit }, pos));
       const label = document.createElement('span');
       label.textContent = marks.some(named) ? '✓' : piece.length === 1 ? labels[face] ?? '' : '';
+      label.classList.toggle('mark', label.textContent === '✓');
       node.replaceChildren(label);
     });
   }

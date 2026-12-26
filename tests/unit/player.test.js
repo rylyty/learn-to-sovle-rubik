@@ -134,3 +134,15 @@ test('start() speaks the introduction once', () => {
   p.start();
   assert.deepEqual(events[0].ids, ['intro.9', 'twist.warning']);
 });
+test('every picture of every lesson can be chosen and leads to its moves', () => {
+  for (const part of PARTS.filter(p => p.myCube?.stageId)) {
+    const fresh = () => createPlayer(part, { stage: 'myCube' });
+    const ids = fresh().state().choices.map(c => c.id);
+    assert.equal(new Set(ids).size, ids.length, `${part.id}: ${ids}`);
+    for (const id of ids.slice(1, -1)) {
+      const p = fresh();
+      p.choose(id);
+      assert.equal(p.state().phase, 'copy', `${part.id}/${id}`);
+    }
+  }
+});
