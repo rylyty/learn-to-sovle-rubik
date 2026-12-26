@@ -49,19 +49,38 @@ Screen layout (landscape first, portrait must also work **(call)**):
 
 Touch: dragging on a sticker turns that layer; dragging beside the cube looks around it. In Try, only outer-face turns count.
 
+## Naming the sides and showing direction
+
+The parent asked for named sides and for arrows that show each move's direction. Every move is shown and spoken as **side + direction**: the side lights up with its Vietnamese name on it, an arrow on the cube points the way to turn, and the voice says both.
+
+| Side | Name | Clockwise move | Opposite move |
+|---|---|---|---|
+| Right | Phải | `R`: "lên" (up) | `R'`: "xuống" (down) |
+| Left | Trái | `L`: "xuống" (down) | `L'`: "lên" (up) |
+| Top | Trên | `U`: "sang trái" (left) | `U'`: "sang phải" (right) |
+| Bottom | Dưới | `D`: "sang phải" (right) | `D'`: "sang trái" (left) |
+| Front | Trước | `F`: "nghiêng sang phải" (tilt right) | `F'`: "nghiêng sang trái" (tilt left) |
+| Back | Sau | Named in lessons 1 and 2; no taught sequence turns it | |
+
+- Directions describe what he sees from the front: the near edge of the top and bottom layers, and the top edge of the front side.
+- **Names belong to positions, not colors.** "Phải" is always the side by his right hand, even after he turns the whole cube. Lesson 1 teaches the six names; lesson 2 practices name plus direction.
+- A half turn shows the arrow with "x2" and is spoken "hai lần". Turning the whole cube uses a different, larger arrow around the cube and the words "Xoay cả khối", so he does not confuse it with turning one side.
+- Whenever a side is to be turned, the cube is angled so that the side and its arrow are visible, but "Trước" always stays facing him.
+- The letters in this document are for the builder and never appear on screen.
+
 ## Lesson path (call)
 
 Yellow is on top from lesson 3 to 8; white is on top in lesson 9. Colors: white opposite yellow, green opposite blue, red opposite orange. With yellow on top and green in front, orange is on the right.
 
 | # | Lesson | Goal | Taught as |
 |---|---|---|---|
-| 1 | Làm quen | Centers never move; edges have 2 colors, corners 3 | Tap-to-find game |
-| 2 | Xoay | Turn each side both ways | Follow the arrow |
+| 1 | Làm quen | The six side names; centers never move; edges have 2 colors, corners 3 | Tap-to-find game |
+| 2 | Xoay | Turn each named side both ways | Hear the name and direction, follow the arrow |
 | 3 | Bông hoa trắng | 4 white edges around the yellow center | Picture cases, no formula |
 | 4 | Dấu cộng trắng | White cross matching side centers | Match edge to center, turn that side twice |
 | 5 | Góc trắng | White layer done | Magic move, repeated 1, 3 or 5 times |
 | 6 | Tầng giữa | Two layers done | Turn top away, magic move, turn the cube, mirror magic move (and its mirror image) |
-| 7 | Dấu cộng vàng | Yellow cross on top | Front, magic move, front back; up to 3 times |
+| 7 | Dấu cộng vàng | Yellow cross on top | Tilt the front right, magic move, tilt the front left; up to 3 times |
 | 8 | Về đúng nhà | Yellow edges, then corners, in their right places | Two new moves, taught as parts 8a and 8b |
 | 9 | Hoàn thành! | Solved cube | Flip the cube; magic move twice, repeat until this corner is right, turn only the bottom, next corner |
 
