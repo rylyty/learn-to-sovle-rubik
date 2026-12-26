@@ -3,8 +3,9 @@ import { loadProgress, saveProgress } from '../lesson/progress.js';
 import * as start from './start.js';
 import * as home from './home.js';
 import * as lesson from './lesson.js';
+import * as stuck from './stuck.js';
 
-const SCREENS = { start, home, lesson };
+const SCREENS = { start, home, lesson, stuck };
 
 /** speed: multiplies the length of every turn; tests use a small number. */
 export function createApp(root, { voice, storage, speed = 1 }) {

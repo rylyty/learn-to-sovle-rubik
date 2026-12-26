@@ -12,7 +12,7 @@ export function mount(root, app) {
   const views = [];
   const cards = LESSONS.map(({ number, titleId, parts }) => {
     const open = isLessonOpen(progress, number), starred = stars.includes(number);
-    const here = number === currentLesson && !starred;
+    const here = number === currentLesson;
     const box = h('span', { class: 'card-picture' });
     const last = parts.at(-1);
     return { box, last, node: h('button', {

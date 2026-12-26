@@ -177,11 +177,15 @@ export function mount(root, app, params) {
       h('p', {}, SPOKEN[id]),
       button('next', '▶️', 'action.next', () => {
         if (star) { app.show('home'); return; }
-        app.show('lesson', { partId: lesson.parts[lesson.parts.indexOf(part) + 1].id,  stage: 'watch' });
+        if (isCurrent) app.show('lesson');
+        else app.show('lesson', { partId: lesson.parts[lesson.parts.indexOf(part) + 1].id, stage: 'watch' });
       }, 'primary huge')));
   }
 
   render();
-  perform(() => player.start());
+  perform(() => {
+    player.start();
+    if (params.before) events[0] = { ...events[0], ids: [...params.before, ...events[0].ids] };
+  });
   return () => { run++; pictures.forEach(p => p.destroy()); view.destroy(); };
 }

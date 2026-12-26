@@ -130,3 +130,11 @@ h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
   .confetti { display: none; }
   .big-star, .button.primary.ready, .lesson-card.here, .side-arrow, .whole-arrow, .flash-wrong { animation: none; }
 }
+.stuck { grid-template-rows: auto auto minmax(0, 1fr); }
+.spacer { width: 68px; }
+.stuck .choices { grid-template-columns: repeat(3, 1fr); }
+.grownup-card { position: fixed; inset: 0; z-index: 6; background: rgba(31, 42, 68, .6); display: grid; place-items: center; padding: 20px; }
+.card-body { max-width: 720px; max-height: 92dvh; overflow: auto; background: #fff; border-radius: 28px; padding: 26px 34px; font-size: 1.25rem; line-height: 1.45; }
+.card-body h2 { margin: 0 0 8px; font-size: 1.8rem; }
+.card-buttons { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+@media (orientation: portrait) { .stuck .choices { grid-template-columns: repeat(2, 1fr); } }
