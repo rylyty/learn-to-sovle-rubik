@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadProgress, saveProgress, finishPart, lessonStars, isLessonOpen } from '../../js/lesson/progress.js';
+import { loadProgress, saveProgress, finishPart, lessonStars, isLessonOpen, finishLevel } from '../../js/lesson/progress.js';
 
 const fakeStorage = raw => {
   let value = raw;
@@ -39,4 +39,15 @@ test('finishing parts moves on, gives stars per lesson and opens the next one', 
   p = finishPart(p, '1'); // repeating an old lesson does not lose his place
   assert.deepEqual(p.current, { partId: '3b', stage: 'watch' });
   assert.deepEqual(p.done, ['1', '2', '3a']);
+});
+test('progress saved before the challenge existed still loads', () => {
+  const old = { version: 1, done: ['1'], current: { partId: '2', stage: 'try' }, stuck: {} };
+  assert.equal(loadProgress(fakeStorage(JSON.stringify(old))).challenge, 0);
+  assert.equal(loadProgress(fakeStorage(JSON.stringify({ ...old, challenge: 2 }))).challenge, 2);
+  assert.equal(loadProgress(fakeStorage(JSON.stringify({ ...old, challenge: 'x' }))).challenge, 0);
+});
+test('finishing a level never lowers the best one', () => {
+  const p = { ...loadProgress(fakeStorage(null)), challenge: 2 };
+  assert.equal(finishLevel(p, 1).challenge, 2);
+  assert.equal(finishLevel(p, 3).challenge, 3);
 });

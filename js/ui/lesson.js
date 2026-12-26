@@ -6,6 +6,7 @@ import { inverse, FACES } from '../cube/cube.js';
 import { createView } from '../cube/view.js';
 import { createPlayer } from '../lesson/player.js';
 import { finishPart, lessonStars } from '../lesson/progress.js';
+import { celebrate } from './celebrate.js';
 import { button, h, onHold } from './dom.js';
 import { showPicture } from './picture.js';
 
@@ -21,11 +22,13 @@ const stickersOf = kind => (kind === 'center' ? PIECES.center
   : PIECES[kind].flatMap(p => [...p].map(f => `${p}.${f}`)));
 
 export function mount(root, app, params) {
-  const partId = params.partId ?? app.progress.current.partId;
-  const part = partById(partId);
+  // The challenge borrows this screen: { part, title, top, onFinished, onStuck }.
+  const { custom } = params;
+  const partId = custom?.part.id ?? params.partId ?? app.progress.current.partId;
+  const part = custom?.part ?? partById(partId);
   const isCurrent = partId === app.progress.current.partId;
-  const lesson = lessonOf(partId);
-  const stage = params.stage ?? (isCurrent ? app.progress.current.stage : 'watch');
+  const lesson = custom ? null : lessonOf(partId);
+  const stage = custom ? 'myCube' : params.stage ?? (isCurrent ? app.progress.current.stage : 'watch');
   const ms = n => n * app.speed;
 
   // --- the page ---
@@ -43,11 +46,11 @@ export function mount(root, app, params) {
     h('header', { class: 'top' },
       button('home', '🏠', 'action.home', () => app.show('home'), 'quiet'),
       h('div', { class: 'heading' },
-        h('h1', {}, `${LABELS['lesson.word']} ${lesson.number}: ${LABELS[lesson.titleId]}`),
-        h('div', { class: 'stars', 'aria-hidden': 'true' }, ...LESSONS.map(l =>
+        h('h1', {}, custom?.title ?? `${LABELS['lesson.word']} ${lesson.number}: ${LABELS[lesson.titleId]}`),
+        custom ? null : h('div', { class: 'stars', 'aria-hidden': 'true' }, ...LESSONS.map(l =>
           h('span', { class: stars.includes(l.number) ? 'got' : '' }, '★')))),
       h('button', { class: 'button quiet', 'data-action': 'speak', 'aria-label': LABELS['action.again'], onclick: () => speak() }, '🔊')),
-    tabs, stageBox, caption,
+    custom?.top ?? tabs, stageBox, caption,
     h('footer', { class: 'bottom' },
       button('again', '◀️', 'action.again', () => perform(() => player.replay())),
       button('stuck', '🆘', 'action.stuck', goStuck, 'help'),
@@ -91,7 +94,7 @@ export function mount(root, app, params) {
       } else if (event.type === 'stuck') {
         goStuck(); return;
       } else if (event.type === 'finished') {
-        celebrate(); return;
+        finished(); return;
       }
       if (mine !== run) return;
       if (event.type === 'say') {
@@ -162,24 +165,23 @@ export function mount(root, app, params) {
       player.next();
     });
   }
-  function goStuck() { app.show('stuck', { partId }); }
+  function goStuck() {
+    if (custom) custom.onStuck();
+    else app.show('stuck', { partId });
+  }
 
-  function celebrate() {
+  function finished() {
+    if (custom) { custom.onFinished(); return; }
     const before = lessonStars(app.progress).length;
     app.save(finishPart(app.progress, partId));
     const star = lessonStars(app.progress).length > before || part === lesson.parts.at(-1);
     const id = star ? 'star' : 'right';
     app.voice.say([id]);
-    const pieces = Array.from({ length: star ? 36 : 14 }, (_, i) =>
-      h('i', { style: `--x:${(i * 37) % 100}; --d:${(i * 13) % 10}; --c:${(i * 67) % 360}` }));
-    screen.append(h('div', { class: 'celebrate' }, h('div', { class: 'confetti', 'aria-hidden': 'true' }, ...pieces),
-      h('div', { class: 'big-star', 'aria-hidden': 'true' }, star ? '⭐' : '👍'),
-      h('p', {}, SPOKEN[id]),
-      button('next', '▶️', 'action.next', () => {
-        if (star) { app.show('home'); return; }
-        if (isCurrent) app.show('lesson');
-        else app.show('lesson', { partId: lesson.parts[lesson.parts.indexOf(part) + 1].id, stage: 'watch' });
-      }, 'primary huge')));
+    celebrate(screen, { icon: star ? '⭐' : '👍', text: SPOKEN[id], size: star ? 'big' : 'small', onNext: () => {
+      if (star) app.show('home');
+      else if (isCurrent) app.show('lesson');
+      else app.show('lesson', { partId: lesson.parts[lesson.parts.indexOf(part) + 1].id, stage: 'watch' });
+    } });
   }
 
   render();

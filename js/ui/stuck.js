@@ -1,11 +1,12 @@
 // "Con bị kẹt": he picks the picture that still matches and carries on from there.
+// The challenge passes onPick to stay in charge of where he goes next.
 import { LABELS, SPOKEN } from '../content/text.vi.js';
 import { lessonOf } from '../content/lessons.js';
 import { optionsFor, resolveStuck } from '../lesson/stuck.js';
 import { button, h } from './dom.js';
 import { showPicture } from './picture.js';
 
-export function mount(root, app, { partId }) {
+export function mount(root, app, { partId, flip = lessonOf(partId).number === 9, onPick }) {
   const options = optionsFor(partId);
   if (options.length === 0) {
     // Leave this screen first, then start the lesson again.
@@ -27,10 +28,11 @@ export function mount(root, app, { partId }) {
     h('div', { class: 'stage-box' }, h('div', { class: 'choices' }, ...cards.map(c => c.node))));
   root.append(screen);
   for (const { box, picture } of cards) if (picture) views.push(showPicture(box, picture));
-  app.voice.say(['stuck.start', lessonOf(partId).number === 9 && 'stuck.flip', 'myCube.ask'].filter(Boolean),
+  app.voice.say(['stuck.start', flip && 'stuck.flip', 'myCube.ask'].filter(Boolean),
     id => { caption.textContent = SPOKEN[id]; });
 
   function pick(id) {
+    if (onPick) { onPick(id); return; }
     const result = resolveStuck(app.progress, id, partId);
     app.save(result.progress);
     if (!result.showGrownupCard) { app.show('lesson'); return; }

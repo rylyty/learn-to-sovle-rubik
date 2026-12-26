@@ -155,3 +155,13 @@ h1 { margin: 0; font-size: 1.9rem; line-height: 1.2; }
 .grownup li.recording { outline: 5px solid #e4405f; }
 .sentence { flex: 1; font-size: 1.3rem; font-weight: 600; }
 .state { color: #a3122a; font-weight: 700; }
+.challenge-button { justify-self: center; min-width: 320px; font-size: 1.6rem; }
+.challenge { display: grid; grid-template-rows: auto 1fr; }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-content: center; }
+.levels .lesson-card { min-height: 320px; }
+.level-icon { font-size: 5rem; }
+.goal-picture { flex: 1; min-width: 0; }
+.progress-dots { display: flex; justify-content: center; gap: 12px; }
+.progress-dots span { width: 20px; height: 20px; border-radius: 50%; background: #b9c8d8; }
+.progress-dots .past { background: var(--leaf); }
+.progress-dots .now { background: var(--sun); transform: scale(1.45); }

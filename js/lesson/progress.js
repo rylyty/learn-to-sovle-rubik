@@ -4,7 +4,7 @@ import { stageById } from '../cube/stages.js';
 
 const KEY = 'rubik-progress';
 const STAGES = ['watch', 'try', 'myCube'];
-const fresh = () => ({ version: 1, done: [], current: { partId: PARTS[0].id, stage: 'watch' }, stuck: {} });
+const fresh = () => ({ version: 1, done: [], current: { partId: PARTS[0].id, stage: 'watch' }, stuck: {}, challenge: 0 });
 
 export function loadProgress(storage) {
   try {
@@ -15,6 +15,7 @@ export function loadProgress(storage) {
       done: p.done.filter(id => partById(id)),
       current: { partId: p.current.partId, stage: STAGES.includes(p.current.stage) ? p.current.stage : 'watch' },
       stuck: p.stuck && typeof p.stuck === 'object' ? p.stuck : {},
+      challenge: [1, 2, 3].includes(p.challenge) ? p.challenge : 0, // highest level solved
     };
   } catch { return fresh(); }
 }
@@ -42,3 +43,4 @@ export const lessonStars = progress =>
   LESSONS.filter(l => l.parts.every(p => progress.done.includes(p.id))).map(l => l.number);
 export const isLessonOpen = (progress, number) =>
   number === 1 || lessonStars(progress).includes(number - 1) || lessonStars(progress).includes(number);
+export const finishLevel = (progress, level) => ({ ...progress, challenge: Math.max(progress.challenge, level) });

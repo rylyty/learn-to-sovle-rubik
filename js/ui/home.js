@@ -26,7 +26,10 @@ export function mount(root, app) {
   root.append(h('main', { class: 'screen home' },
     h('header', { class: 'home-top' }, h('h1', {}, LABELS['action.home']),
       onHold(button('grownup', '🎙️', 'grownup.open', null, 'quiet'), () => app.show('grownup'))),
-    h('div', { class: 'path' }, ...cards.map(c => c.node))));
+    h('div', { class: 'path' }, ...cards.map(c => c.node)),
+    h('button', { class: 'button primary challenge-button', 'data-action': 'challenge', disabled: !stars.includes(9), onclick: () => app.show('challenge') },
+      h('span', { 'aria-hidden': 'true' }, stars.includes(9) ? '🏆' : '🔒'), LABELS['challenge.title'],
+      h('span', { 'aria-hidden': 'true' }, '⭐'.repeat(progress.challenge)))));
   for (const { box, last } of cards) {
     const picture = last.myCube.goalPicture;
     views.push(showPicture(box, picture, last.myCube.stageId ? last.hold : 'yellowUp'));
