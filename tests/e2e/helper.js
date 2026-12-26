@@ -36,9 +36,9 @@ export async function openPage(path, {
 } = {}) {
   const site = await serve(prefix);
   const browser = await chromium.launch({ args });
-  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, ...extra });
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, reducedMotion: 'reduce', ...extra });
   const page = await context.newPage();
-  page.setDefaultTimeout(8000);
+  page.setDefaultTimeout(5000);
   const problems = [];
   page.on('console', m => m.type() === 'error' && problems.push(m.text()));
   page.on('pageerror', e => problems.push(String(e)));

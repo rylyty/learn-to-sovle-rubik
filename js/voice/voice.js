@@ -63,11 +63,12 @@ export function createVoice({
       audio.play().catch(() => {});
       synth?.getVoices();
     },
-    async say(ids) {
+    async say(ids, onSentence) {
       stop();
       const mine = turn;
       for (const id of ids) {
         if (mine !== turn) return;
+        onSentence?.(id);
         await sayOne(id, mine);
       }
     },

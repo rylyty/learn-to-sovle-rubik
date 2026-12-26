@@ -101,7 +101,7 @@ export function createView(container, { interactive = false, still = false, onSw
   function aim(faces = '') {
     resting = {
       tilt: faces.includes('D') ? 28 : REST.tilt,
-      turn: faces.includes('L') ? 32 : REST.turn,
+      turn: faces.includes('B') ? 180 + REST.turn : faces.includes('L') ? 32 : REST.turn,
     };
     look({ ...resting });
   }

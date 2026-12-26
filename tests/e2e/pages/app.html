@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="vi"><meta charset="utf-8"><title>App</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../../../css/style.css">
+<div id="app"></div>
+<script type="module">
+// The real app with a silent, instant voice and fast turns.
+import { createApp } from '../../../js/ui/app.js';
+window.said = [];
+const voice = { unlock() {}, stop() {}, say: async (ids, tell) => { window.said.push(...ids); ids.forEach(id => tell?.(id)); } };
+window.app = createApp(document.getElementById('app'), { voice, storage: localStorage, speed: 0.05 });
+window.app.show(new URLSearchParams(location.search).get('screen') ?? 'start');
+</script></html>

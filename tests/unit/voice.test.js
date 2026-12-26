@@ -68,3 +68,9 @@ test('a store that fails does not break the lesson', async () => {
   const voice = createVoice({ store: { get: async () => { throw new Error('gone'); } }, audio: {}, synth: null, silenceMs: 1 });
   await voice.say(['star']);
 });
+test('tells which sentence is being said', async () => {
+  const { voice } = setup({ vietnamese: false });
+  const told = [];
+  await voice.say(['right', 'star'], id => told.push(id));
+  assert.deepEqual(told, ['right', 'star']);
+});
