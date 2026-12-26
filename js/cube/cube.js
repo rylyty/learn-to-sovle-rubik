@@ -78,6 +78,14 @@ export const equals = (a, b) => a.every((color, i) => color === b[i]);
 /** Position of a piece named by its faces, e.g. 'UFR'. */
 export const pieceAt = piece => [0, 1, 2].map(i => [...piece].reduce((sum, f) => sum + FACES[f][i], 0));
 export const colorAt = (cube, piece, face) => cube[slotIndex.get(keyOf(pieceAt(piece), FACES[face]))];
+/** Paint every sticker grey except the named ones, e.g. ['UF.U']. Grey travels with the pieces. */
+export function mask(cube, names) {
+  const keep = new Set(names.map(name => {
+    const [piece, face] = name.split('.');
+    return slotIndex.get(keyOf(pieceAt(piece), FACES[face]));
+  }));
+  return Object.freeze(cube.map((color, i) => (keep.has(i) ? color : 'grey')));
+}
 export const stickers = cube => slots.map(({ pos, normal }, i) => ({ pos, normal, color: cube[i] }));
 
 export function scramble(length = 25, rng = Math.random) {

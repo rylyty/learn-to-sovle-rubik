@@ -50,7 +50,7 @@ export function createView(container, { interactive = false, still = false, onSw
   const scene = el('scene', root);
   const front = el('front-layer', scene);
   const overlay = el('whole-layer', root);
-  let cube = solved(), focus = null, labels = {}, lit = null;
+  let cube = solved(), focus = null, marks = [], labels = {}, lit = null;
   let angle = { ...REST }, resting = { ...REST };
   let running = null; // the turn being shown
 
@@ -81,14 +81,15 @@ export function createView(container, { interactive = false, still = false, onSw
       const { node, pos, normal, face } = slots[i];
       node.dataset.color = color;
       const piece = Object.keys(FACES).filter(f => FACES[f].some((v, k) => v !== 0 && v === pos[k]));
-      const dim = focus && !focus.some(name => {
+      const named = name => {
         const [p, f] = name.split('.');
         return f === face && p.length === piece.length && [...p].every(c => piece.includes(c));
-      });
+      };
+      const dim = focus && !focus.some(named);
       node.classList.toggle('dim', Boolean(dim));
       node.classList.toggle('lit', lit !== null && movesPosition({ face: lit }, pos));
       const label = document.createElement('span');
-      label.textContent = node.classList.contains('center') ? labels[face] ?? '' : '';
+      label.textContent = marks.some(named) ? '✓' : piece.length === 1 ? labels[face] ?? '' : '';
       node.replaceChildren(label);
     });
   }
@@ -219,7 +220,7 @@ export function createView(container, { interactive = false, still = false, onSw
   }
 
   return {
-    setCube(next, options = {}) { cancelTurn(); cube = next; focus = options.focus ?? null; paint(); },
+    setCube(next, options = {}) { cancelTurn(); cube = next; focus = options.focus ?? null; marks = options.marks ?? []; paint(); },
     setLabels(next) { labels = next; paint(); },
     highlight(face) { lit = face; paint(); },
     isBusy: () => running !== null,

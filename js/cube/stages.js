@@ -1,6 +1,6 @@
 // The eight solving stages. In each one he looks at his cube, picks the
 // matching picture, does its moves, and looks again until the goal is reached.
-import { applyAlg, colorAt, FACES, inverse } from './cube.js';
+import { applyAlg, colorAt, FACES, inverse, mask, solved, YELLOW_UP } from './cube.js';
 import {
   MAGIC, MIDDLE_LEFT, MIDDLE_RIGHT, TWIST, YELLOW_CORNERS, YELLOW_CROSS, YELLOW_EDGES,
 } from './sequences.js';
@@ -35,7 +35,8 @@ const names = (pieces, faces) => pieces.flatMap(p => [...(faces ?? p)].filter(f 
 const CENTERS = Object.keys(FACES).map(f => `${f}.${f}`);
 const BOTTOM = names([...BOTTOM_EDGES, ...BOTTOM_CORNERS]);
 const TOP_CROSS = ['U.U', ...names(TOP_EDGES, 'U')];
-const FLOWER = 'F2 R2 B2 L2';
+const SEEN_EDGES = ['U.U', 'F.F', 'R.R', 'UF.F', 'UF.U', 'UR.R', 'UR.U', 'UB.U', 'UL.U'];
+export const FLOWER = 'F2 R2 B2 L2';
 
 const whiteCorner = (face, repeats) => ({
   id: `white${face}`,
@@ -45,6 +46,8 @@ const whiteCorner = (face, repeats) => ({
   picture: { setup: Array(repeats).fill(inverse(MAGIC)).join(' '), focus: [`UFR.${face}`] },
 });
 
+// A picture: setup is applied to a finished cube in the stage's hold; stickers outside focus are grey;
+// aim turns the picture so the left (L) or bottom (D) can be seen; marks get a tick.
 export const STAGES = [
   {
     id: 'flower', hold: 'yellowUp', prepare: ['U', 'y'],
@@ -56,7 +59,7 @@ export const STAGES = [
       { id: 'midLeft', match: c => colorAt(c, 'FL', 'F') === 'white' && !isPetal(c, 'UL'), moves: "L'",
         picture: { setup: `${FLOWER} L`, focus: ['U.U', 'FL.F'] } },
       { id: 'bottomDown', match: c => colorAt(c, 'DF', 'D') === 'white' && !isPetal(c, 'UF'), moves: 'F2',
-        picture: { setup: `${FLOWER} F2`, focus: ['U.U', 'DF.D'] } },
+        picture: { setup: `${FLOWER} F2`, focus: ['DF.D'], aim: 'D' } },
       { id: 'topSide', match: c => colorAt(c, 'UF', 'F') === 'white', moves: 'F',
         picture: { setup: `${FLOWER} R' F'`, focus: ['U.U', 'UF.F'] } },
       { id: 'bottomSide', match: c => colorAt(c, 'DF', 'F') === 'white' && !isPetal(c, 'UF'), moves: "F'",
@@ -66,7 +69,7 @@ export const STAGES = [
   {
     id: 'cross', hold: 'yellowUp', prepare: ['U', 'y'],
     goal: cross,
-    goalPicture: { setup: '', focus: [...CENTERS, ...names(BOTTOM_EDGES)] },
+    goalPicture: { setup: '', focus: [...CENTERS, ...names(BOTTOM_EDGES)], aim: 'D' },
     cases: [
       { id: 'match', match: c => isPetal(c, 'UF') && colorAt(c, 'UF', 'F') === center(c, 'F'), moves: 'F2',
         picture: { setup: 'F2', focus: ['U.U', 'F.F', 'UF.U', 'UF.F'] } },
@@ -75,7 +78,7 @@ export const STAGES = [
   {
     id: 'corners', hold: 'yellowUp', prepare: ['U', 'y'],
     goal: whiteLayer,
-    goalPicture: { setup: '', focus: [...CENTERS, ...BOTTOM] },
+    goalPicture: { setup: '', focus: [...CENTERS, ...BOTTOM], aim: 'D' },
     cases: [
       whiteCorner('R', 1), whiteCorner('U', 3), whiteCorner('F', 5),
       { id: 'trapped', match: c => has(c, 'DFR', 'white') && !isRight(c, 'DFR'), moves: MAGIC,
@@ -92,7 +95,7 @@ export const STAGES = [
         picture: { setup: inverse(MIDDLE_RIGHT), focus: ['F.F', 'R.R', 'UF.F', 'UF.U'] } },
       { id: 'goLeft', moves: MIDDLE_LEFT,
         match: c => colorAt(c, 'UF', 'F') === center(c, 'F') && colorAt(c, 'UF', 'U') === center(c, 'L'),
-        picture: { setup: inverse(MIDDLE_LEFT), focus: ['F.F', 'L.L', 'UF.F', 'UF.U'] } },
+        picture: { setup: inverse(MIDDLE_LEFT), focus: ['F.F', 'L.L', 'UF.F', 'UF.U'], aim: 'L' } },
       { id: 'trapped', moves: MIDDLE_RIGHT,
         match: c => !has(c, 'FR', 'yellow') && !isRight(c, 'FR'),
         picture: { setup: `${MIDDLE_RIGHT} ${MIDDLE_RIGHT} y'`, focus: ['F.F', 'R.R', 'FR.F', 'FR.R'] } },
@@ -116,9 +119,9 @@ export const STAGES = [
     goalPicture: { setup: '', focus: [...CENTERS, ...names(TOP_EDGES)] },
     cases: [
       { id: 'adjacent', match: only(isRight, ['UR', 'UB']), moves: YELLOW_EDGES,
-        picture: { setup: `${YELLOW_EDGES} U`, focus: [...CENTERS, ...names(TOP_EDGES)] } },
+        picture: { setup: `${YELLOW_EDGES} U`, focus: SEEN_EDGES, marks: ['UR.U', 'UB.U'] } },
       { id: 'opposite', match: only(isRight, ['UF', 'UB']), moves: YELLOW_EDGES,
-        picture: { setup: `${YELLOW_EDGES} U' ${YELLOW_EDGES} y`, focus: [...CENTERS, ...names(TOP_EDGES)] } },
+        picture: { setup: `${YELLOW_EDGES} U' ${YELLOW_EDGES} y`, focus: SEEN_EDGES, marks: ['UF.U', 'UB.U'] } },
     ],
   },
   {
@@ -128,10 +131,10 @@ export const STAGES = [
     cases: [
       { id: 'one', moves: YELLOW_CORNERS,
         match: c => TOP_CORNERS.every(p => isHome(c, p) === (p === 'UFR')),
-        picture: { setup: YELLOW_CORNERS, focus: ['U.U', 'F.F', 'R.R', ...names(['UFR'])] } },
+        picture: { setup: YELLOW_CORNERS, focus: ['U.U', 'F.F', 'R.R', ...names(['UFR'])], marks: ['UFR.U'] } },
       { id: 'none', moves: YELLOW_CORNERS,
         match: c => TOP_CORNERS.every(p => !isHome(c, p)),
-        picture: { setup: `${YELLOW_CORNERS} y ${YELLOW_CORNERS}`, focus: [...CENTERS, ...names(TOP_CORNERS)] } },
+        picture: { setup: `${YELLOW_CORNERS} y ${YELLOW_CORNERS}`, focus: ['U.U', 'F.F', 'R.R', ...names(TOP_CORNERS, 'UFR')] } },
     ],
   },
   {
@@ -140,10 +143,23 @@ export const STAGES = [
     goalPicture: { setup: '', focus: [...CENTERS, ...names([...TOP_EDGES, ...BOTTOM_EDGES, ...MIDDLE_EDGES, ...TOP_CORNERS, ...BOTTOM_CORNERS])] },
     cases: [
       { id: 'notYet', match: c => colorAt(c, 'DFR', 'D') !== 'yellow', moves: TWIST,
-        picture: { setup: inverse(TWIST), focus: ['D.D', 'DFR.F', 'DFR.R', 'DFR.D'] } },
+        picture: { setup: inverse(TWIST), focus: ['D.D', 'DFR.F', 'DFR.R', 'DFR.D'], aim: 'D' } },
     ],
   },
 ];
+
+// What stays colored while a stage is being taught, named on the finished cube.
+const KEEP_STEPS = [
+  ['flower', names(BOTTOM_EDGES, 'D')], ['cross', names(BOTTOM_EDGES)], ['corners', names(BOTTOM_CORNERS)],
+  ['middle', names(MIDDLE_EDGES)], ['yellowCross', names(TOP_EDGES, 'U')], ['yellowEdges', names(TOP_EDGES)],
+  ['yellowCorners', names(TOP_CORNERS)],
+];
+/** The finished cube in a stage's hold, with stickers that do not matter yet in grey. */
+export function teachingCube(stageId) {
+  if (stageId === 'twist') return solved();
+  const kept = KEEP_STEPS.slice(0, KEEP_STEPS.findIndex(([id]) => id === stageId) + 1).flatMap(([, n]) => n);
+  return mask(YELLOW_UP, [...(stageId === 'flower' ? ['U.U'] : CENTERS), ...kept]);
+}
 
 export const stageById = id => STAGES.find(s => s.id === id);
 

@@ -64,3 +64,12 @@ test('each picture could really happen: earlier stages are already done', () => 
     }
   });
 });
+test('everything a case picture points at can be seen from its angle', () => {
+  for (const s of STAGES) for (const k of s.cases) {
+    const aim = k.picture.aim ?? '';
+    const visible = ['F', aim.includes('L') ? 'L' : 'R', aim.includes('D') ? 'D' : 'U'];
+    for (const name of [...k.picture.focus, ...(k.picture.marks ?? [])]) {
+      assert.ok(visible.includes(name.split('.')[1]), `${s.id}/${k.id}: ${name}`);
+    }
+  }
+});
