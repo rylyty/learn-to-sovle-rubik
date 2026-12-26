@@ -92,7 +92,7 @@ A lesson aims for 5 to 10 minutes. Lessons 3, 5, 6, 8 and 9 split into parts wit
 - Middle edge going right: `U`, magic, `y`, mirror. Going left: `U'`, mirror, `y'`, magic.
 - Yellow cross: `F`, magic, `F'`.
 - Yellow edges (8a): `R U R' U R U2 R'`, with top turns to line up; at most 2 times.
-- Yellow corners into place (8b): `U R U' L' U R' U' L`; the front-right-top corner stays; at most 2 times.
+- Yellow corners into place (8b): `U R U' L' U R' U' L`; the front-right-top corner stays; at most 3 times.
 - Last corners (9): flip with `z2` (white on top), magic twice (2 or 4 times in total per corner) on the front-right-bottom corner, then `D`.
 
 **Special warning in lesson 9:** the cube looks broken in the middle of the move. The page must say so before he starts ("Khối sẽ trông lộn xộn, đừng lo, con cứ làm tiếp nhé!"), have him complete it on screen first, and count repeats with him.
