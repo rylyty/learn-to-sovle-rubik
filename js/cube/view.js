@@ -4,6 +4,7 @@ import { dragToMove, faceDirection } from './drag.js';
 
 const REST = { tilt: -28, turn: -32 };
 const SWIPE_PX = 24;
+const CIRCLE_DEG = 25; // how far around the front the finger must go
 const STICKER_FACING = {
   F: '', B: 'rotateY(180deg)', R: 'rotateY(90deg)', L: 'rotateY(-90deg)', U: 'rotateX(90deg)', D: 'rotateX(-90deg)',
 };
@@ -34,10 +35,12 @@ const WHOLE_ARROWS = {
   "y'": { side: 'below', svg: '<path d="M40 40 Q300 150 516 62"/><path class="head" transform="translate(548 44) rotate(62)" d="M0 -40 L36 16 L-36 16 Z"/>' },
   z2: { side: 'above', svg: '<path d="M50 130 Q300 -40 522 96"/><path class="head" transform="translate(548 118) rotate(130)" d="M0 -40 L36 16 L-36 16 Z"/>' },
 };
+// Around the front, the way its curved arrow is drawn.
+const ARC = [[17, 63], [17, 40], [30, 22], [50, 15], [70, 22], [83, 40], [81, 66]];
 const GHOST_PATHS = {
   R: [[83, 85], [83, 15]], "R'": [[83, 15], [83, 85]], L: [[17, 15], [17, 85]], "L'": [[17, 85], [17, 15]],
   U: [[85, 17], [15, 17]], "U'": [[15, 17], [85, 17]], D: [[15, 83], [85, 83]], "D'": [[85, 83], [15, 83]],
-  F: [[15, 17], [85, 17]], "F'": [[85, 17], [15, 17]],
+  F: ARC, "F'": ARC.map(([left, top]) => [100 - left, top]),
 };
 // Whole-cube turns: the hand moves across the picture, in percent of the whole view.
 const WHOLE_GHOSTS = { y: [[72, 58], [28, 58]], "y'": [[28, 58], [72, 58]], z2: [[28, 30], [72, 30]] };
@@ -152,6 +155,7 @@ export function createView(container, { interactive = false, still = false, onSw
     front.replaceChildren();
     overlay.replaceChildren();
     wholeWanted = move in WHOLE_ARROWS ? move : null;
+    circleWanted = move?.[0] === 'F' ? move : null;
     if (!move) { aim(); return; }
     const twice = move.endsWith('2');
     const whole = WHOLE_ARROWS[move];
@@ -189,14 +193,36 @@ export function createView(container, { interactive = false, still = false, onSw
 
   // --- fingers ---
   let touch = null, wholeWanted = null; // the whole-cube turn the arrow asks for
+  let circleWanted = null; // the turn of the front, when the arrow is the curved one
   function down(event) {
     if (touch || running || event.target.closest('.whole-arrow')) return;
     const sticker = event.target.closest('.sticker');
     touch = { id: event.pointerId, x: event.clientX, y: event.clientY, slot: slots.find(s => s.node === sticker) };
+    if (circleWanted && touch.slot?.face === 'F') touch.circle = { at: angleOnFront(event), turned: 0 };
+  }
+  /** Direction from the middle of the front to the finger, in degrees, growing clockwise. */
+  function angleOnFront(event) {
+    const r = slots.find(s => s.face === 'F' && !s.pos[0] && !s.pos[1]).node.getBoundingClientRect();
+    const x = event.clientX - r.x - r.width / 2, y = event.clientY - r.y - r.height / 2;
+    return Math.hypot(x, y) < r.width / 4 ? null : (Math.atan2(y, x) * 180) / Math.PI;
+  }
+  /** On the front, a swipe can mean a side or a circle. The curved arrow asks for a circle. */
+  function followCircle(event) {
+    const { circle } = touch, at = angleOnFront(event);
+    if (at !== null && circle.at !== null) circle.turned += ((at - circle.at + 540) % 360) - 180;
+    if (at !== null) circle.at = at;
+    if (touch.done || Math.abs(circle.turned) < CIRCLE_DEG) return;
+    touch.done = true;
+    if (!running) onSwipe?.(circle.turned > 0 ? 'F' : "F'");
   }
   function moveFinger(event) {
     if (!touch || event.pointerId !== touch.id) return;
     const delta = [event.clientX - touch.x, event.clientY - touch.y];
+    if (touch.circle) {
+      if (Math.hypot(...delta) >= SWIPE_PX) touch.moved = true;
+      followCircle(event);
+      return;
+    }
     if (wholeWanted && Math.abs(delta[0]) > Math.abs(delta[1])) {
       if (touch.done || Math.abs(delta[0]) < SWIPE_PX) return;
       touch.done = true;
@@ -218,9 +244,10 @@ export function createView(container, { interactive = false, still = false, onSw
   }
   function up(event) {
     if (!touch || event.pointerId !== touch.id) return;
-    const { slot, done } = touch;
+    const { slot, done, moved } = touch;
     touch = null;
     if (!slot) look({ ...resting });
+    else if (moved && !done) ghostHand(circleWanted); // not a circle: show how
     else if (!done && event.type === 'pointerup') onTap?.(slot.pos, slot.normal);
   }
   if (interactive) {

@@ -68,3 +68,25 @@ export async function swipe(page, pos, normal, [dx, dy], scope = '') {
   await page.mouse.move(x + dx, y + dy);
   await page.mouse.up();
 }
+
+/** Trace the arrow on the front exactly as it is drawn, with a real pointer. part: how much of it, 0 to 1. */
+export async function traceArrow(page, { scope = '.cube-view.interactive', part = 1 } = {}) {
+  const points = await page.evaluate(([where, share]) => {
+    const middle = (x, y) => {
+      const r = document.querySelector(`${where} [data-pos="${x},${y},1"][data-normal="0,0,1"]`).getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    };
+    const [a, b, c, d] = [middle(-1, 1), middle(1, 1), middle(-1, -1), middle(1, -1)];
+    const path = document.querySelector(`${where} .side-arrow path`);
+    const length = path.getTotalLength() * share;
+    return Array.from({ length: 25 }, (_, i) => {
+      const p = path.getPointAtLength((length * i) / 24);
+      const u = (p.x - 50) / 200, v = (p.y - 50) / 200; // sticker middles lie at 50 and 250
+      return [0, 1].map(k => (1 - v) * ((1 - u) * a[k] + u * b[k]) + v * ((1 - u) * c[k] + u * d[k]));
+    });
+  }, [scope, part]);
+  await page.mouse.move(...points[0]);
+  await page.mouse.down();
+  for (const p of points.slice(1)) await page.mouse.move(...p);
+  await page.mouse.up();
+}

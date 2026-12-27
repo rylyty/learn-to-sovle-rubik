@@ -1,6 +1,6 @@
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { openPage, swipe } from './helper.js';
+import { openPage, swipe, traceArrow } from './helper.js';
 
 let site, page;
 before(async () => { site = await openPage('tests/e2e/pages/cube.html'); page = site.page; });
@@ -72,4 +72,31 @@ test('the helping hand also appears for whole-cube turns', async () => {
   }
   await page.evaluate(() => view.ghostHand(null));
   assert.equal(await page.locator('.ghost-hand').count(), 0);
+});
+test('tracing any arrow as it is drawn makes exactly that move', async () => {
+  for (const move of ['R', "R'", 'L', "L'", 'U', "U'", 'D', "D'", 'F', "F'"]) {
+    for (const part of [1, 0.5]) {
+      await page.evaluate(m => { swipes.length = 0; view.showArrow(m); }, move);
+      await page.waitForTimeout(500); // the cube swings to show the side
+      await traceArrow(page, { part });
+      assert.deepEqual(await page.evaluate(() => swipes), [move], `${move} ${part}`);
+    }
+  }
+});
+test('drawing the circle the wrong way is noticed', async () => {
+  await page.evaluate(() => view.showArrow('F'));
+  await page.waitForTimeout(500);
+  await swipe(page, [1, 1, 1], [0, 0, 1], [-150, 0]); // right to left over the top
+  assert.deepEqual(await page.evaluate(() => swipes), ["F'"]);
+});
+test('a swipe from the middle is no circle, so the hand shows how', async () => {
+  await page.evaluate(() => view.showArrow('F'));
+  await page.waitForTimeout(500);
+  const [x, y] = await page.evaluate(() => {
+    const r = document.querySelector('[data-pos="0,0,1"]').getBoundingClientRect();
+    return [r.x + r.width / 2, r.y + r.height / 2];
+  });
+  await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 60, y); await page.mouse.up();
+  assert.deepEqual(await page.evaluate(() => swipes), []);
+  assert.equal(await page.locator('.ghost-hand').count(), 1);
 });

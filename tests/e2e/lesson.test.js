@@ -1,6 +1,6 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openPage, swipe } from './helper.js';
+import { openPage, swipe, traceArrow } from './helper.js';
 
 const at = (partId, stage, done = []) => ({
   fn: raw => { if (!localStorage.getItem('rubik-progress')) localStorage.setItem('rubik-progress', raw); },
@@ -23,7 +23,7 @@ async function followArrow(page) {
   if (!(await arrow.isVisible())) return; // the exercise ended meanwhile
   const move = await arrow.getAttribute('data-move');
   if ('yz'.includes(move[0])) { await arrow.click(); return; }
-  await swipe(page, ...SWIPES[move.replace('2', '')], '.cube-view.interactive');
+  await traceArrow(page);
 }
 async function followUntil(page, selector) {
   for (let i = 0; i < 40; i++) {
@@ -211,6 +211,14 @@ test('he cannot jump ahead with the tabs', async () => {
   const s = await openPage(`${APP}?screen=lesson`, { init: at('7', 'watch') });
   try {
     assert.equal(await s.page.locator('.tab[data-stage="myCube"]').isDisabled(), true);
+  } finally { await s.close(); }
+});
+test('all of lesson 2 can be practiced by following the arrows', async () => {
+  const s = await openPage(`${APP}?screen=lesson`, { init: at('2', 'try') });
+  try {
+    await followUntil(s.page, '[data-case="goal"]');
+    const oops = await s.page.evaluate(() => said.filter(id => id.startsWith('oops')));
+    assert.deepEqual(oops, []);
   } finally { await s.close(); }
 });
 });
